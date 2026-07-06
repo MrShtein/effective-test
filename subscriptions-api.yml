@@ -132,6 +132,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Удаление подписки
+      description: Удаляет запись о подписке по ее идентификатору.
+      tags:
+        - Subscriptions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор подписки.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Подписка удалена.
+        "400":
+          description: Некорректный идентификатор подписки.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Подписка не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     CreateSubscriptionRequest:

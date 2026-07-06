@@ -26,11 +26,15 @@ type repositoryStub struct {
 	getByPublicIDErr   error
 	createErr          error
 	updateErr          error
+	deleteErr          error
 	createInput        entity.Subscription
 	updateInput        entity.Subscription
+	deleted            entity.Subscription
 	getByPublicIDInput uuid.UUID
+	deleteInput        uuid.UUID
 	createCalls        int
 	updateCalls        int
+	deleteCalls        int
 	getByPublicIDCalls int
 }
 
@@ -60,6 +64,16 @@ func (s *repositoryStub) Update(_ context.Context, subscription entity.Subscript
 	}
 
 	return subscription, nil
+}
+
+func (s *repositoryStub) Delete(_ context.Context, id uuid.UUID) (entity.Subscription, error) {
+	s.deleteCalls++
+	s.deleteInput = id
+	if s.deleteErr != nil {
+		return entity.Subscription{}, s.deleteErr
+	}
+
+	return s.deleted, nil
 }
 
 func (s *repositoryStub) GetByPublicID(_ context.Context, id uuid.UUID) (entity.Subscription, error) {
@@ -281,6 +295,47 @@ func TestUpdateWrapsRepositoryError(t *testing.T) {
 	subscriptionService := service.New(repository)
 
 	_, err := subscriptionService.Update(context.Background(), uuid.New(), newUpdateRequest(uuid.New()))
+
+	assertErrorCode(t, err, errs.UnknownErrCode)
+}
+
+func TestDeleteSuccess(t *testing.T) {
+	publicID := uuid.New()
+	repository := &repositoryStub{
+		deleted: entity.Subscription{
+			ID:       1,
+			PublicID: publicID,
+		},
+	}
+	subscriptionService := service.New(repository)
+
+	err := subscriptionService.Delete(context.Background(), publicID)
+
+	if err != nil {
+		t.Fatalf("Delete() unexpected error: %v", err)
+	}
+	if repository.deleteCalls != 1 {
+		t.Fatalf("expected one delete call, got %d", repository.deleteCalls)
+	}
+	if repository.deleteInput != publicID {
+		t.Fatalf("expected id %s, got %s", publicID, repository.deleteInput)
+	}
+}
+
+func TestDeleteReturnsNotFound(t *testing.T) {
+	repository := &repositoryStub{}
+	subscriptionService := service.New(repository)
+
+	err := subscriptionService.Delete(context.Background(), uuid.New())
+
+	assertErrorCode(t, err, errs.SubscriptionNotFoundErrCode)
+}
+
+func TestDeleteWrapsRepositoryError(t *testing.T) {
+	repository := &repositoryStub{deleteErr: errors.New("db failed")}
+	subscriptionService := service.New(repository)
+
+	err := subscriptionService.Delete(context.Background(), uuid.New())
 
 	assertErrorCode(t, err, errs.UnknownErrCode)
 }
