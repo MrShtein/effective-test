@@ -1,0 +1,9 @@
+.vscode
+.idea
+.env
+.codex
+.agents
+/docs
+/bin/
+logs/
+data/

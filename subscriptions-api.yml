@@ -1,0 +1,41 @@
+openapi: 3.0.0
+info:
+  title: Subscriptions API
+  version: v1
+servers:
+  - url: http://localhost:8080
+    description: local
+paths: {}
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - status
+        - kind
+        - parameter
+        - error_code
+        - error_message
+      properties:
+        status:
+          type: string
+          example: fail
+        kind:
+          type: integer
+        parameter:
+          type: string
+        error_code:
+          type: integer
+        error_message:
+          type: string
+    SuccessResponse:
+      type: object
+      required:
+        - status
+        - data
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          nullable: true
