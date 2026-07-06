@@ -9,12 +9,13 @@ GOLANGCI_LINT_CACHE ?= /tmp/golangci-lint-cache
 MIGRATION_DIR ?= migrations
 DB_HOST ?= localhost
 DB_PORT ?= 5432
+DB_EXTERNAL_PORT ?= 5432
 DB_DATABASE ?= subscriptions
 DB_USER ?= postgres
 DB_PASSWORD ?= postgres
 DB_SSL_MODE ?= disable
 
-LOCAL_MIGRATION_DSN := "host=$(DB_HOST) port=$(DB_PORT) dbname=$(DB_DATABASE) user=$(DB_USER) password=$(DB_PASSWORD) sslmode=$(DB_SSL_MODE)"
+LOCAL_MIGRATION_DSN := "host=$(DB_HOST) port=$(DB_EXTERNAL_PORT) dbname=$(DB_DATABASE) user=$(DB_USER) password=$(DB_PASSWORD) sslmode=$(DB_SSL_MODE)"
 
 .PHONY: install-deps
 install-deps:
