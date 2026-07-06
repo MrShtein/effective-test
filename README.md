@@ -16,8 +16,14 @@ Swagger-документация находится в `subscriptions-api.yml`.
 2. Установить локальные инструменты: `make install-deps`.
 3. Запустить PostgreSQL и приложение: `docker compose up --build`.
 4. Применить миграции: `make migration-up`.
-5. Запустить тесты: `make test`.
-6. Запустить линтер: `make lint`.
+5. Перед коммитом запустить все проверки: `make check`.
+
+`make check` последовательно запускает:
+- `make fix-check` - проверяет, что `go fix -diff ./...` не предлагает обновлений под актуальный Go;
+- `make test` - запускает unit-тесты;
+- `make lint` - запускает линтер.
+
+Отдельно тесты и линтер можно запустить командами `make test` и `make lint`.
 
 ## Миграции
 

@@ -5,9 +5,122 @@ info:
 servers:
   - url: http://localhost:8080
     description: local
-paths: {}
+paths:
+  /api/v1/subscriptions:
+    post:
+      summary: Создание подписки
+      description: Создает запись о пользовательской онлайн-подписке.
+      tags:
+        - Subscriptions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubscriptionRequest'
+      responses:
+        "201":
+          description: Подписка успешно создана.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        "400":
+          description: Ошибка валидации или некорректный запрос.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "409":
+          description: Подписка с таким названием уже существует у пользователя.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    CreateSubscriptionRequest:
+      type: object
+      required:
+        - service_name
+        - price
+        - user_id
+        - start_date
+      properties:
+        service_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Yandex Plus
+        price:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+          example: 60601fee-2bf1-4721-ae6f-7636e79a0cba
+        start_date:
+          type: string
+          pattern: '^(0[1-9]|1[0-2])-[0-9]{4}$'
+          example: 07-2025
+        end_date:
+          type: string
+          nullable: true
+          pattern: '^(0[1-9]|1[0-2])-[0-9]{4}$'
+          example: 12-2025
+    Subscription:
+      type: object
+      required:
+        - id
+        - service_name
+        - price
+        - user_id
+        - start_date
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_name:
+          type: string
+        price:
+          type: integer
+        user_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          example: 07-2025
+        end_date:
+          type: string
+          nullable: true
+          example: 12-2025
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    SubscriptionResponse:
+      type: object
+      required:
+        - status
+        - data
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          $ref: '#/components/schemas/Subscription'
     ErrorResponse:
       type: object
       required:

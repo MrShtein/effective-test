@@ -7,6 +7,7 @@ import (
 
 	"effective-test/cmd/api/config"
 	"effective-test/internal/api"
+	subscriptionservice "effective-test/internal/subscription/service"
 	"effective-test/pkg/logger"
 
 	"github.com/go-chi/chi/v5"
@@ -14,7 +15,8 @@ import (
 )
 
 type API struct {
-	httpServer *http.Server
+	httpServer          *http.Server
+	subscriptionService *subscriptionservice.Subscription
 }
 
 func New() *API {
@@ -25,11 +27,15 @@ func (a *API) WithHTTPServer(s *http.Server) {
 	a.httpServer = s
 }
 
+func (a *API) WithSubscriptionService(s *subscriptionservice.Subscription) {
+	a.subscriptionService = s
+}
+
 func (a *API) Run(pctx context.Context, cfg config.Config) error {
 	chiRouter := chi.NewRouter()
 
 	api.MountMiddlewares(chiRouter)
-	api.MountSubscriptionRoutes("/api/v1/subscriptions", chiRouter)
+	api.MountSubscriptionRoutes("/api/v1/subscriptions", chiRouter, a.subscriptionService)
 
 	a.httpServer.Handler = chiRouter
 
@@ -55,6 +61,10 @@ func (a *API) Run(pctx context.Context, cfg config.Config) error {
 func (a *API) IsReady() error {
 	if a.httpServer == nil {
 		return errors.New("http server cannot be nil")
+	}
+
+	if a.subscriptionService == nil {
+		return errors.New("subscription service cannot be nil")
 	}
 
 	return nil

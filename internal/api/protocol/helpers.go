@@ -15,7 +15,7 @@ import (
 
 const maxBodySize = 1024 * 1024
 
-func DecodeJSONFromRequestStrict(w http.ResponseWriter, r *http.Request, dst interface{}) error {
+func DecodeJSONFromRequestStrict(w http.ResponseWriter, r *http.Request, dst any) error {
 	ct := r.Header.Get("Content-Type")
 	if ct != "" {
 		mediaType := strings.ToLower(strings.TrimSpace(strings.Split(ct, ";")[0]))

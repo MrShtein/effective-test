@@ -15,7 +15,7 @@ func StringFromNullString(s sql.NullString) string {
 
 func StringPointerFromNullString(s sql.NullString) *string {
 	if s.Valid {
-		return &s.String
+		return new(s.String)
 	}
 
 	return nil
@@ -39,7 +39,7 @@ func TimeFromNullTime(t sql.NullTime) time.Time {
 
 func TimePointerFromNullTime(t sql.NullTime) *time.Time {
 	if t.Valid {
-		return &t.Time
+		return new(t.Time)
 	}
 
 	return nil

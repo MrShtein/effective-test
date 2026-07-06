@@ -1,0 +1,24 @@
+package service
+
+import (
+	"context"
+
+	"effective-test/internal/subscription/entity"
+
+	"github.com/google/uuid"
+)
+
+type repository interface {
+	Create(ctx context.Context, subscription entity.Subscription) (entity.Subscription, error)
+	GetByUserIDAndServiceName(ctx context.Context, userID uuid.UUID, serviceName string) (entity.Subscription, error)
+}
+
+type Subscription struct {
+	repo repository
+}
+
+func New(repo repository) *Subscription {
+	return &Subscription{
+		repo: repo,
+	}
+}

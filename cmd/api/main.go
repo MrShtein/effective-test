@@ -10,6 +10,8 @@ import (
 
 	"effective-test/cmd/api/config"
 	"effective-test/internal/app"
+	subscriptionrepository "effective-test/internal/subscription/repository"
+	subscriptionservice "effective-test/internal/subscription/service"
 	"effective-test/pkg/logger"
 	"effective-test/pkg/postgres"
 )
@@ -53,6 +55,9 @@ func main() {
 		IdleTimeout:       deps.config.HTTPConfig.IdleTimeout,
 	}
 
+	subscriptionRepository := subscriptionrepository.New(deps.dbClient)
+	subscriptionService := subscriptionservice.New(subscriptionRepository)
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -67,6 +72,7 @@ func main() {
 
 	apiApp := app.New()
 	apiApp.WithHTTPServer(deps.httpServer)
+	apiApp.WithSubscriptionService(subscriptionService)
 
 	if err = apiApp.IsReady(); err != nil {
 		logger.Fatal(ctx, err)

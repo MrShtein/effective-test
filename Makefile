@@ -27,9 +27,16 @@ install-deps:
 lint:
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) GOLANGCI_LINT_CACHE=$(GOLANGCI_LINT_CACHE) $(LOCAL_BIN)/golangci-lint run ./...
 
+.PHONY: fix-check
+fix-check:
+	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go fix -diff ./...
+
 .PHONY: test
 test:
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go test ./...
+
+.PHONY: check
+check: fix-check test lint
 
 .PHONY: build
 build:
