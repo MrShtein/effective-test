@@ -27,14 +27,18 @@ type repositoryStub struct {
 	createErr          error
 	updateErr          error
 	deleteErr          error
+	listErr            error
 	createInput        entity.Subscription
 	updateInput        entity.Subscription
+	listResult         []entity.Subscription
 	deleted            entity.Subscription
+	listInput          dto.ListSubscriptions
 	getByPublicIDInput uuid.UUID
 	deleteInput        uuid.UUID
 	createCalls        int
 	updateCalls        int
 	deleteCalls        int
+	listCalls          int
 	getByPublicIDCalls int
 }
 
@@ -74,6 +78,16 @@ func (s *repositoryStub) Delete(_ context.Context, id uuid.UUID) (entity.Subscri
 	}
 
 	return s.deleted, nil
+}
+
+func (s *repositoryStub) List(_ context.Context, input dto.ListSubscriptions) ([]entity.Subscription, error) {
+	s.listCalls++
+	s.listInput = input
+	if s.listErr != nil {
+		return nil, s.listErr
+	}
+
+	return s.listResult, nil
 }
 
 func (s *repositoryStub) GetByPublicID(_ context.Context, id uuid.UUID) (entity.Subscription, error) {
@@ -336,6 +350,58 @@ func TestDeleteWrapsRepositoryError(t *testing.T) {
 	subscriptionService := service.New(repository)
 
 	err := subscriptionService.Delete(context.Background(), uuid.New())
+
+	assertErrorCode(t, err, errs.UnknownErrCode)
+}
+
+func TestListSuccess(t *testing.T) {
+	publicID := uuid.New()
+	userID := uuid.New()
+	repository := &repositoryStub{
+		listResult: []entity.Subscription{
+			{
+				ID:          1,
+				PublicID:    publicID,
+				ServiceName: "Yandex Plus",
+				Price:       serviceTestPrice,
+				UserID:      userID,
+				StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+				CreatedAt:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+			},
+		},
+	}
+	subscriptionService := service.New(repository)
+
+	result, err := subscriptionService.List(context.Background(), dto.ListSubscriptions{Limit: 20, Offset: 0})
+
+	if err != nil {
+		t.Fatalf("List() unexpected error: %v", err)
+	}
+	if repository.listCalls != 1 {
+		t.Fatalf("expected one list call, got %d", repository.listCalls)
+	}
+	if repository.listInput.Limit != 20 {
+		t.Fatalf("expected limit 20, got %d", repository.listInput.Limit)
+	}
+	if len(result) != 1 {
+		t.Fatalf("expected one subscription, got %d", len(result))
+	}
+	if result[0].PublicID != publicID {
+		t.Fatalf("expected result id %s, got %s", publicID, result[0].PublicID)
+	}
+	if result[0].UserID != userID {
+		t.Fatalf("expected user_id %s, got %s", userID, result[0].UserID)
+	}
+	if result[0].StartDate != "07-2025" {
+		t.Fatalf("expected start_date 07-2025, got %s", result[0].StartDate)
+	}
+}
+
+func TestListWrapsRepositoryError(t *testing.T) {
+	repository := &repositoryStub{listErr: errors.New("db failed")}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.List(context.Background(), dto.ListSubscriptions{Limit: 20, Offset: 0})
 
 	assertErrorCode(t, err, errs.UnknownErrCode)
 }

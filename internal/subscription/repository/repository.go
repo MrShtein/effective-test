@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"effective-test/internal/subscription/dto"
 	"effective-test/internal/subscription/entity"
 	"effective-test/internal/subscription/mapper"
 	"effective-test/internal/subscription/repository/dbmodel"
@@ -59,6 +60,32 @@ func (r *Subscription) Delete(ctx context.Context, id uuid.UUID) (entity.Subscri
 	return mapper.SubscriptionDBModelToEntity(subscriptionModel), nil
 }
 
+func (r *Subscription) List(ctx context.Context, request dto.ListSubscriptions) ([]entity.Subscription, error) {
+	const op = "subscription.repository.List"
+
+	rows, err := statements.List(ctx, r.DB, request)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	subscriptions := make([]entity.Subscription, 0)
+	for rows.Next() {
+		subscriptionModel, err := r.scanSubscription(rows)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		subscriptions = append(subscriptions, mapper.SubscriptionDBModelToEntity(subscriptionModel))
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return subscriptions, nil
+}
+
 func (r *Subscription) GetByPublicID(ctx context.Context, id uuid.UUID) (entity.Subscription, error) {
 	const op = "subscription.repository.GetByPublicID"
 
@@ -89,17 +116,7 @@ func (r *Subscription) GetByUserIDAndServiceName(
 
 func (r *Subscription) parseSubscriptionRow(row postgres.Row, op string) (dbmodel.Subscription, error) {
 	var foundSubscription dbmodel.Subscription
-	if err := row.Scan(
-		&foundSubscription.ID,
-		&foundSubscription.PublicID,
-		&foundSubscription.ServiceName,
-		&foundSubscription.Price,
-		&foundSubscription.UserID,
-		&foundSubscription.StartDate,
-		&foundSubscription.EndDate,
-		&foundSubscription.CreatedAt,
-		&foundSubscription.UpdatedAt,
-	); err != nil {
+	if err := scanSubscription(row, &foundSubscription); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return dbmodel.Subscription{}, nil
 		}
@@ -108,4 +125,27 @@ func (r *Subscription) parseSubscriptionRow(row postgres.Row, op string) (dbmode
 	}
 
 	return foundSubscription, nil
+}
+
+func (r *Subscription) scanSubscription(row postgres.Row) (dbmodel.Subscription, error) {
+	var foundSubscription dbmodel.Subscription
+	if err := scanSubscription(row, &foundSubscription); err != nil {
+		return dbmodel.Subscription{}, err
+	}
+
+	return foundSubscription, nil
+}
+
+func scanSubscription(row postgres.Row, subscription *dbmodel.Subscription) error {
+	return row.Scan(
+		&subscription.ID,
+		&subscription.PublicID,
+		&subscription.ServiceName,
+		&subscription.Price,
+		&subscription.UserID,
+		&subscription.StartDate,
+		&subscription.EndDate,
+		&subscription.CreatedAt,
+		&subscription.UpdatedAt,
+	)
 }

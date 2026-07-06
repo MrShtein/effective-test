@@ -7,6 +7,48 @@ servers:
     description: local
 paths:
   /api/v1/subscriptions:
+    get:
+      summary: Получение списка подписок
+      description: Возвращает список записей о подписках с пагинацией.
+      tags:
+        - Subscriptions
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Количество записей на странице.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Смещение от начала списка.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Список подписок получен.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionsResponse'
+        "400":
+          description: Ошибка валидации query-параметров.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       summary: Создание подписки
       description: Создает запись о пользовательской онлайн-подписке.
@@ -247,6 +289,19 @@ components:
           example: success
         data:
           $ref: '#/components/schemas/Subscription'
+    SubscriptionsResponse:
+      type: object
+      required:
+        - status
+        - data
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
     ErrorResponse:
       type: object
       required:

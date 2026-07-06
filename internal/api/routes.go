@@ -6,6 +6,7 @@ import (
 	m "effective-test/internal/api/handler/middleware"
 	"effective-test/internal/api/handler/subscription/create"
 	"effective-test/internal/api/handler/subscription/get"
+	"effective-test/internal/api/handler/subscription/list"
 	"effective-test/internal/api/handler/subscription/remove"
 	"effective-test/internal/api/handler/subscription/update"
 
@@ -16,6 +17,7 @@ import (
 type subscriptionService interface {
 	create.Creator
 	get.Getter
+	list.Lister
 	remove.Remover
 	update.Updater
 }
@@ -34,6 +36,7 @@ func MountSubscriptionRoutes(prefix string, router chi.Router, service subscript
 			w.WriteHeader(http.StatusOK)
 		})
 		r.Post(prefix, create.New(service))
+		r.Get(prefix, list.New(service))
 		r.Get(prefix+"/{id}", get.New(service))
 		r.Put(prefix+"/{id}", update.New(service))
 		r.Delete(prefix+"/{id}", remove.New(service))

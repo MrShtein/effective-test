@@ -22,6 +22,11 @@ type UpdateSubscription struct {
 	EndDate     *time.Time
 }
 
+type ListSubscriptions struct {
+	Limit  int
+	Offset int
+}
+
 type Subscription struct {
 	PublicID    uuid.UUID  `json:"id"`
 	ServiceName string     `json:"service_name"`
