@@ -25,9 +25,12 @@ type repositoryStub struct {
 	getErr             error
 	getByPublicIDErr   error
 	createErr          error
+	updateErr          error
 	createInput        entity.Subscription
+	updateInput        entity.Subscription
 	getByPublicIDInput uuid.UUID
 	createCalls        int
+	updateCalls        int
 	getByPublicIDCalls int
 }
 
@@ -44,6 +47,16 @@ func (s *repositoryStub) Create(_ context.Context, subscription entity.Subscript
 	s.createInput = subscription
 	if s.createErr != nil {
 		return entity.Subscription{}, s.createErr
+	}
+
+	return subscription, nil
+}
+
+func (s *repositoryStub) Update(_ context.Context, subscription entity.Subscription) (entity.Subscription, error) {
+	s.updateCalls++
+	s.updateInput = subscription
+	if s.updateErr != nil {
+		return entity.Subscription{}, s.updateErr
 	}
 
 	return subscription, nil
@@ -181,11 +194,112 @@ func TestGetByIDWrapsRepositoryError(t *testing.T) {
 	assertErrorCode(t, err, errs.UnknownErrCode)
 }
 
+func TestUpdateSuccess(t *testing.T) {
+	publicID := uuid.New()
+	userID := uuid.New()
+	repository := &repositoryStub{
+		foundByPublicID: entity.Subscription{
+			ID:          1,
+			PublicID:    publicID,
+			ServiceName: "Yandex Plus",
+			Price:       serviceTestPrice,
+			UserID:      userID,
+			StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+			CreatedAt:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+		},
+		existing: entity.Subscription{
+			ID:       1,
+			PublicID: publicID,
+		},
+	}
+	subscriptionService := service.New(repository)
+
+	result, err := subscriptionService.Update(context.Background(), publicID, newUpdateRequest(userID))
+
+	if err != nil {
+		t.Fatalf("Update() unexpected error: %v", err)
+	}
+	if repository.updateCalls != 1 {
+		t.Fatalf("expected one update call, got %d", repository.updateCalls)
+	}
+	if repository.updateInput.PublicID != publicID {
+		t.Fatalf("expected update id %s, got %s", publicID, repository.updateInput.PublicID)
+	}
+	if repository.updateInput.UpdatedAt == nil {
+		t.Fatal("expected updated_at to be set")
+	}
+	if result.PublicID != publicID {
+		t.Fatalf("expected result id %s, got %s", publicID, result.PublicID)
+	}
+	if result.StartDate != "07-2025" {
+		t.Fatalf("expected start_date 07-2025, got %s", result.StartDate)
+	}
+}
+
+func TestUpdateReturnsNotFound(t *testing.T) {
+	repository := &repositoryStub{}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.Update(context.Background(), uuid.New(), newUpdateRequest(uuid.New()))
+
+	assertErrorCode(t, err, errs.SubscriptionNotFoundErrCode)
+	if repository.updateCalls != 0 {
+		t.Fatalf("expected update not to be called, got %d calls", repository.updateCalls)
+	}
+}
+
+func TestUpdateReturnsConflictForDuplicate(t *testing.T) {
+	publicID := uuid.New()
+	repository := &repositoryStub{
+		foundByPublicID: entity.Subscription{
+			ID:       1,
+			PublicID: publicID,
+		},
+		existing: entity.Subscription{
+			ID:       2,
+			PublicID: uuid.New(),
+		},
+	}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.Update(context.Background(), publicID, newUpdateRequest(uuid.New()))
+
+	assertErrorCode(t, err, errs.SubscriptionAlreadyExistsErrCode)
+	if repository.updateCalls != 0 {
+		t.Fatalf("expected update not to be called, got %d calls", repository.updateCalls)
+	}
+}
+
+func TestUpdateWrapsRepositoryError(t *testing.T) {
+	repository := &repositoryStub{
+		foundByPublicID: entity.Subscription{
+			ID:       1,
+			PublicID: uuid.New(),
+		},
+		updateErr: errors.New("db failed"),
+	}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.Update(context.Background(), uuid.New(), newUpdateRequest(uuid.New()))
+
+	assertErrorCode(t, err, errs.UnknownErrCode)
+}
+
 func newCreateRequest() dto.CreateSubscription {
 	return dto.CreateSubscription{
 		ServiceName: "Yandex Plus",
 		Price:       serviceTestPrice,
 		UserID:      uuid.New(),
+		StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+		EndDate:     nil,
+	}
+}
+
+func newUpdateRequest(userID uuid.UUID) dto.UpdateSubscription {
+	return dto.UpdateSubscription{
+		ServiceName: "Yandex Plus",
+		Price:       serviceTestPrice,
+		UserID:      userID,
 		StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
 		EndDate:     nil,
 	}

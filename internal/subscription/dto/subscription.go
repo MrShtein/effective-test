@@ -14,6 +14,14 @@ type CreateSubscription struct {
 	EndDate     *time.Time
 }
 
+type UpdateSubscription struct {
+	ServiceName string
+	Price       int
+	UserID      uuid.UUID
+	StartDate   time.Time
+	EndDate     *time.Time
+}
+
 type Subscription struct {
 	PublicID    uuid.UUID  `json:"id"`
 	ServiceName string     `json:"service_name"`

@@ -10,6 +10,7 @@ import (
 
 type repository interface {
 	Create(ctx context.Context, subscription entity.Subscription) (entity.Subscription, error)
+	Update(ctx context.Context, subscription entity.Subscription) (entity.Subscription, error)
 	GetByPublicID(ctx context.Context, id uuid.UUID) (entity.Subscription, error)
 	GetByUserIDAndServiceName(ctx context.Context, userID uuid.UUID, serviceName string) (entity.Subscription, error)
 }

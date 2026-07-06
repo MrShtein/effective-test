@@ -159,6 +159,59 @@ func TestHandlerReturnsBadRequestForInvalidJSON(t *testing.T) {
 	}
 }
 
+func TestHandlerReturnsBadRequestForInvalidTypedFields(t *testing.T) {
+	tests := []struct {
+		name string
+		body map[string]any
+	}{
+		{
+			name: "invalid user id",
+			body: map[string]any{
+				"service_name": "Yandex Plus",
+				"price":        testPrice,
+				"user_id":      "bad-user-id",
+				"start_date":   "07-2025",
+			},
+		},
+		{
+			name: "invalid start date",
+			body: map[string]any{
+				"service_name": "Yandex Plus",
+				"price":        testPrice,
+				"user_id":      uuid.NewString(),
+				"start_date":   "7-2025",
+			},
+		},
+		{
+			name: "invalid end date",
+			body: map[string]any{
+				"service_name": "Yandex Plus",
+				"price":        testPrice,
+				"user_id":      uuid.NewString(),
+				"start_date":   "07-2025",
+				"end_date":     "13-2025",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			provider := &creatorStub{}
+			req := newJSONRequest(t, tt.body)
+			rr := httptest.NewRecorder()
+
+			create.New(provider).ServeHTTP(rr, req)
+
+			if rr.Code != http.StatusBadRequest {
+				t.Fatalf("expected status 400, got %d", rr.Code)
+			}
+			if provider.called {
+				t.Fatal("expected provider not to be called")
+			}
+		})
+	}
+}
+
 func TestHandlerReturnsConflictForDuplicate(t *testing.T) {
 	provider := &creatorStub{
 		err: apperrors.MakeError(

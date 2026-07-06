@@ -6,6 +6,7 @@ import (
 	m "effective-test/internal/api/handler/middleware"
 	"effective-test/internal/api/handler/subscription/create"
 	"effective-test/internal/api/handler/subscription/get"
+	"effective-test/internal/api/handler/subscription/update"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -14,6 +15,7 @@ import (
 type subscriptionService interface {
 	create.Creator
 	get.Getter
+	update.Updater
 }
 
 func MountMiddlewares(r chi.Router) chi.Router {
@@ -31,6 +33,7 @@ func MountSubscriptionRoutes(prefix string, router chi.Router, service subscript
 		})
 		r.Post(prefix, create.New(service))
 		r.Get(prefix+"/{id}", get.New(service))
+		r.Put(prefix+"/{id}", update.New(service))
 	})
 
 	return router

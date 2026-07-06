@@ -25,14 +25,14 @@ func New(c Creator) http.HandlerFunc {
 			return
 		}
 
-		validationErrors := request.Validate()
+		createRequest, validationErrors := request.ToDTO()
 		if len(validationErrors) > 0 {
 			logger.Errors(ctx, validationErrors)
 			protocol.FailureResponse(ctx, w, validationErrors)
 			return
 		}
 
-		subscription, err := c.Create(ctx, request.ToDTO())
+		subscription, err := c.Create(ctx, createRequest)
 		if err != nil {
 			logger.Error(ctx, err)
 			protocol.FailureResponse(ctx, w, protocol.MakeErrorArray(err))

@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -20,6 +21,22 @@ func ParseMonth(raw string) (Month, error) {
 	}
 
 	return Month{value: value}, nil
+}
+
+func (m *Month) UnmarshalJSON(data []byte) error {
+	var raw string
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("unmarshal month: %w", err)
+	}
+
+	value, err := ParseMonth(raw)
+	if err != nil {
+		return err
+	}
+
+	*m = value
+
+	return nil
 }
 
 func NewMonth(t time.Time) Month {

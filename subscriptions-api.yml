@@ -82,6 +82,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+    put:
+      summary: Обновление подписки
+      description: Полностью обновляет запись о подписке по ее идентификатору.
+      tags:
+        - Subscriptions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор подписки.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSubscriptionRequest'
+      responses:
+        "200":
+          description: Подписка обновлена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+        "400":
+          description: Ошибка валидации или некорректный запрос.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Подписка не найдена.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "409":
+          description: Подписка с таким названием уже существует у пользователя.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     CreateSubscriptionRequest:
@@ -115,6 +165,9 @@ components:
           nullable: true
           pattern: '^(0[1-9]|1[0-2])-[0-9]{4}$'
           example: 12-2025
+    UpdateSubscriptionRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateSubscriptionRequest'
     Subscription:
       type: object
       required:

@@ -57,8 +57,11 @@ func MakeErrorArray(err error) []error {
 func makeError(err error) error {
 	var syntaxError *json.SyntaxError
 	var unmarshalTypeError *json.UnmarshalTypeError
+	var domainErr *errs.Error
 
 	switch {
+	case errors.As(err, &domainErr):
+		return domainErr
 	case errors.As(err, &syntaxError):
 		return apperrors.MakeJSONSyntaxError(syntaxError.Offset)
 	case errors.Is(err, io.ErrUnexpectedEOF):
