@@ -69,21 +69,19 @@ func (r *Subscription) List(ctx context.Context, request dto.ListSubscriptions) 
 	}
 	defer rows.Close()
 
-	subscriptions := make([]entity.Subscription, 0)
-	for rows.Next() {
-		subscriptionModel, err := r.scanSubscription(rows)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
+	return r.scanSubscriptions(rows, op)
+}
 
-		subscriptions = append(subscriptions, mapper.SubscriptionDBModelToEntity(subscriptionModel))
-	}
+func (r *Subscription) GetByTotalCostPeriod(ctx context.Context, request dto.CalculateTotalCost) ([]entity.Subscription, error) {
+	const op = "subscription.repository.GetByTotalCostPeriod"
 
-	if err = rows.Err(); err != nil {
+	rows, err := statements.GetByTotalCostPeriod(ctx, r.DB, request)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	defer rows.Close()
 
-	return subscriptions, nil
+	return r.scanSubscriptions(rows, op)
 }
 
 func (r *Subscription) GetByPublicID(ctx context.Context, id uuid.UUID) (entity.Subscription, error) {
@@ -134,6 +132,24 @@ func (r *Subscription) scanSubscription(row postgres.Row) (dbmodel.Subscription,
 	}
 
 	return foundSubscription, nil
+}
+
+func (r *Subscription) scanSubscriptions(rows postgres.Rows, op string) ([]entity.Subscription, error) {
+	subscriptions := make([]entity.Subscription, 0)
+	for rows.Next() {
+		subscriptionModel, err := r.scanSubscription(rows)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		subscriptions = append(subscriptions, mapper.SubscriptionDBModelToEntity(subscriptionModel))
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return subscriptions, nil
 }
 
 func scanSubscription(row postgres.Row, subscription *dbmodel.Subscription) error {

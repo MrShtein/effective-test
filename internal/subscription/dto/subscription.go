@@ -27,6 +27,17 @@ type ListSubscriptions struct {
 	Offset int
 }
 
+type CalculateTotalCost struct {
+	StartDate   time.Time
+	EndDate     time.Time
+	UserID      *uuid.UUID
+	ServiceName *string
+}
+
+type TotalCost struct {
+	TotalPrice int `json:"total_price"`
+}
+
 type Subscription struct {
 	PublicID    uuid.UUID  `json:"id"`
 	ServiceName string     `json:"service_name"`

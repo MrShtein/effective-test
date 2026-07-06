@@ -85,6 +85,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/subscriptions/total-cost:
+    get:
+      summary: Подсчет суммарной стоимости подписок
+      description: Считает стоимость подписок за выбранный период с опциональной фильтрацией по пользователю и названию подписки.
+      tags:
+        - Subscriptions
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description: Начало периода в формате MM-YYYY.
+          schema:
+            type: string
+            pattern: '^(0[1-9]|1[0-2])-[0-9]{4}$'
+            example: 07-2025
+        - name: end_date
+          in: query
+          required: true
+          description: Конец периода в формате MM-YYYY.
+          schema:
+            type: string
+            pattern: '^(0[1-9]|1[0-2])-[0-9]{4}$'
+            example: 09-2025
+        - name: user_id
+          in: query
+          required: false
+          description: Фильтр по идентификатору пользователя.
+          schema:
+            type: string
+            format: uuid
+        - name: service_name
+          in: query
+          required: false
+          description: Фильтр по названию сервиса подписки.
+          schema:
+            type: string
+            maxLength: 100
+            example: Yandex Plus
+      responses:
+        "200":
+          description: Суммарная стоимость рассчитана.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotalCostResponse'
+        "400":
+          description: Ошибка валидации query-параметров.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/subscriptions/{id}:
     get:
       summary: Получение подписки
@@ -302,6 +359,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Subscription'
+    TotalCost:
+      type: object
+      required:
+        - total_price
+      properties:
+        total_price:
+          type: integer
+          minimum: 0
+          example: 1200
+    TotalCostResponse:
+      type: object
+      required:
+        - status
+        - data
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          $ref: '#/components/schemas/TotalCost'
     ErrorResponse:
       type: object
       required:

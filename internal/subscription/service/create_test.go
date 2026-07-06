@@ -28,17 +28,21 @@ type repositoryStub struct {
 	updateErr          error
 	deleteErr          error
 	listErr            error
+	calculateErr       error
 	createInput        entity.Subscription
 	updateInput        entity.Subscription
 	listResult         []entity.Subscription
+	costSubscriptions  []entity.Subscription
 	deleted            entity.Subscription
 	listInput          dto.ListSubscriptions
+	calculateInput     dto.CalculateTotalCost
 	getByPublicIDInput uuid.UUID
 	deleteInput        uuid.UUID
 	createCalls        int
 	updateCalls        int
 	deleteCalls        int
 	listCalls          int
+	calculateCalls     int
 	getByPublicIDCalls int
 }
 
@@ -88,6 +92,19 @@ func (s *repositoryStub) List(_ context.Context, input dto.ListSubscriptions) ([
 	}
 
 	return s.listResult, nil
+}
+
+func (s *repositoryStub) GetByTotalCostPeriod(
+	_ context.Context,
+	input dto.CalculateTotalCost,
+) ([]entity.Subscription, error) {
+	s.calculateCalls++
+	s.calculateInput = input
+	if s.calculateErr != nil {
+		return nil, s.calculateErr
+	}
+
+	return s.costSubscriptions, nil
 }
 
 func (s *repositoryStub) GetByPublicID(_ context.Context, id uuid.UUID) (entity.Subscription, error) {
@@ -406,6 +423,51 @@ func TestListWrapsRepositoryError(t *testing.T) {
 	assertErrorCode(t, err, errs.UnknownErrCode)
 }
 
+func TestCalculateTotalCostSuccess(t *testing.T) {
+	userID := uuid.New()
+	serviceName := "Yandex Plus"
+	repository := &repositoryStub{
+		costSubscriptions: []entity.Subscription{
+			newCostSubscription(time.July, newCostEndDate(time.August)),
+			newCostSubscription(time.June, nil),
+			newCostSubscription(time.September, newCostEndDate(time.December)),
+		},
+	}
+	subscriptionService := service.New(repository)
+	request := dto.CalculateTotalCost{
+		StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+		EndDate:     time.Date(serviceTestYear, time.September, 1, 0, 0, 0, 0, time.UTC),
+		UserID:      &userID,
+		ServiceName: &serviceName,
+	}
+
+	result, err := subscriptionService.CalculateTotalCost(context.Background(), request)
+
+	if err != nil {
+		t.Fatalf("CalculateTotalCost() unexpected error: %v", err)
+	}
+	if repository.calculateCalls != 1 {
+		t.Fatalf("expected one calculate call, got %d", repository.calculateCalls)
+	}
+	if repository.calculateInput.UserID == nil || *repository.calculateInput.UserID != userID {
+		t.Fatalf("expected user_id %s, got %v", userID, repository.calculateInput.UserID)
+	}
+	expectedMonths := 2 + 3 + 1
+	expectedPrice := serviceTestPrice * expectedMonths
+	if result.TotalPrice != expectedPrice {
+		t.Fatalf("expected total price %d, got %d", expectedPrice, result.TotalPrice)
+	}
+}
+
+func TestCalculateTotalCostWrapsRepositoryError(t *testing.T) {
+	repository := &repositoryStub{calculateErr: errors.New("db failed")}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.CalculateTotalCost(context.Background(), newCalculateTotalCostRequest())
+
+	assertErrorCode(t, err, errs.UnknownErrCode)
+}
+
 func newCreateRequest() dto.CreateSubscription {
 	return dto.CreateSubscription{
 		ServiceName: "Yandex Plus",
@@ -414,6 +476,29 @@ func newCreateRequest() dto.CreateSubscription {
 		StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
 		EndDate:     nil,
 	}
+}
+
+func newCalculateTotalCostRequest() dto.CalculateTotalCost {
+	return dto.CalculateTotalCost{
+		StartDate: time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+		EndDate:   time.Date(serviceTestYear, time.September, 1, 0, 0, 0, 0, time.UTC),
+	}
+}
+
+func newCostSubscription(startMonth time.Month, endDate *time.Time) entity.Subscription {
+	return entity.Subscription{
+		ID:          1,
+		PublicID:    uuid.New(),
+		ServiceName: "Yandex Plus",
+		Price:       serviceTestPrice,
+		UserID:      uuid.New(),
+		StartDate:   time.Date(serviceTestYear, startMonth, 1, 0, 0, 0, 0, time.UTC),
+		EndDate:     endDate,
+	}
+}
+
+func newCostEndDate(month time.Month) *time.Time {
+	return new(time.Date(serviceTestYear, month, 1, 0, 0, 0, 0, time.UTC))
 }
 
 func newUpdateRequest(userID uuid.UUID) dto.UpdateSubscription {

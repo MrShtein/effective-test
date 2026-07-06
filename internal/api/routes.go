@@ -8,6 +8,7 @@ import (
 	"effective-test/internal/api/handler/subscription/get"
 	"effective-test/internal/api/handler/subscription/list"
 	"effective-test/internal/api/handler/subscription/remove"
+	"effective-test/internal/api/handler/subscription/total"
 	"effective-test/internal/api/handler/subscription/update"
 
 	"github.com/go-chi/chi/v5"
@@ -19,6 +20,7 @@ type subscriptionService interface {
 	get.Getter
 	list.Lister
 	remove.Remover
+	total.Calculator
 	update.Updater
 }
 
@@ -37,6 +39,7 @@ func MountSubscriptionRoutes(prefix string, router chi.Router, service subscript
 		})
 		r.Post(prefix, create.New(service))
 		r.Get(prefix, list.New(service))
+		r.Get(prefix+"/total-cost", total.New(service))
 		r.Get(prefix+"/{id}", get.New(service))
 		r.Put(prefix+"/{id}", update.New(service))
 		r.Delete(prefix+"/{id}", remove.New(service))
