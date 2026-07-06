@@ -5,10 +5,16 @@ import (
 
 	m "effective-test/internal/api/handler/middleware"
 	"effective-test/internal/api/handler/subscription/create"
+	"effective-test/internal/api/handler/subscription/get"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
+
+type subscriptionService interface {
+	create.Creator
+	get.Getter
+}
 
 func MountMiddlewares(r chi.Router) chi.Router {
 	r.Use(middleware.RealIP)
@@ -18,12 +24,13 @@ func MountMiddlewares(r chi.Router) chi.Router {
 	return r
 }
 
-func MountSubscriptionRoutes(prefix string, router chi.Router, subscriptionService create.Creator) chi.Router {
+func MountSubscriptionRoutes(prefix string, router chi.Router, service subscriptionService) chi.Router {
 	router.Group(func(r chi.Router) {
 		r.Get(prefix+"/health", func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
 		})
-		r.Post(prefix, create.New(subscriptionService))
+		r.Post(prefix, create.New(service))
+		r.Get(prefix+"/{id}", get.New(service))
 	})
 
 	return router

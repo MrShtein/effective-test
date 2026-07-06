@@ -88,8 +88,10 @@ func toHTTPCode(kind errs.Kind) int {
 	switch kind {
 	case errs.Other, errs.Invalid:
 		return http.StatusInternalServerError
-	case errs.Validation, errs.InvalidRequest, errs.NotExist:
+	case errs.Validation, errs.InvalidRequest:
 		return http.StatusBadRequest
+	case errs.NotExist:
+		return http.StatusNotFound
 	case errs.Exist:
 		return http.StatusConflict
 	case errs.TooLargeRequest:

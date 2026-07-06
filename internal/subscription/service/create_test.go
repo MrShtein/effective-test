@@ -20,11 +20,15 @@ const (
 )
 
 type repositoryStub struct {
-	existing    entity.Subscription
-	getErr      error
-	createErr   error
-	createInput entity.Subscription
-	createCalls int
+	existing           entity.Subscription
+	foundByPublicID    entity.Subscription
+	getErr             error
+	getByPublicIDErr   error
+	createErr          error
+	createInput        entity.Subscription
+	getByPublicIDInput uuid.UUID
+	createCalls        int
+	getByPublicIDCalls int
 }
 
 func (s *repositoryStub) GetByUserIDAndServiceName(
@@ -43,6 +47,13 @@ func (s *repositoryStub) Create(_ context.Context, subscription entity.Subscript
 	}
 
 	return subscription, nil
+}
+
+func (s *repositoryStub) GetByPublicID(_ context.Context, id uuid.UUID) (entity.Subscription, error) {
+	s.getByPublicIDCalls++
+	s.getByPublicIDInput = id
+
+	return s.foundByPublicID, s.getByPublicIDErr
 }
 
 func TestCreateSuccess(t *testing.T) {
@@ -110,6 +121,62 @@ func TestCreateWrapsRepositoryCreateError(t *testing.T) {
 	subscriptionService := service.New(repository)
 
 	_, err := subscriptionService.Create(context.Background(), newCreateRequest())
+
+	assertErrorCode(t, err, errs.UnknownErrCode)
+}
+
+func TestGetByIDSuccess(t *testing.T) {
+	publicID := uuid.New()
+	userID := uuid.New()
+	repository := &repositoryStub{
+		foundByPublicID: entity.Subscription{
+			ID:          1,
+			PublicID:    publicID,
+			ServiceName: "Yandex Plus",
+			Price:       serviceTestPrice,
+			UserID:      userID,
+			StartDate:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+			CreatedAt:   time.Date(serviceTestYear, time.July, 1, 0, 0, 0, 0, time.UTC),
+		},
+	}
+	subscriptionService := service.New(repository)
+
+	result, err := subscriptionService.GetByID(context.Background(), publicID)
+
+	if err != nil {
+		t.Fatalf("GetByID() unexpected error: %v", err)
+	}
+	if repository.getByPublicIDCalls != 1 {
+		t.Fatalf("expected one get call, got %d", repository.getByPublicIDCalls)
+	}
+	if repository.getByPublicIDInput != publicID {
+		t.Fatalf("expected id %s, got %s", publicID, repository.getByPublicIDInput)
+	}
+	if result.PublicID != publicID {
+		t.Fatalf("expected result id %s, got %s", publicID, result.PublicID)
+	}
+	if result.UserID != userID {
+		t.Fatalf("expected user_id %s, got %s", userID, result.UserID)
+	}
+	if result.StartDate != "07-2025" {
+		t.Fatalf("expected start_date 07-2025, got %s", result.StartDate)
+	}
+}
+
+func TestGetByIDReturnsNotFound(t *testing.T) {
+	repository := &repositoryStub{}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.GetByID(context.Background(), uuid.New())
+
+	assertErrorCode(t, err, errs.SubscriptionNotFoundErrCode)
+}
+
+func TestGetByIDWrapsRepositoryError(t *testing.T) {
+	repository := &repositoryStub{getByPublicIDErr: errors.New("db failed")}
+	subscriptionService := service.New(repository)
+
+	_, err := subscriptionService.GetByID(context.Background(), uuid.New())
 
 	assertErrorCode(t, err, errs.UnknownErrCode)
 }

@@ -35,6 +35,18 @@ func (r *Subscription) Create(ctx context.Context, subscription entity.Subscript
 	return mapper.SubscriptionDBModelToEntity(subscriptionModel), nil
 }
 
+func (r *Subscription) GetByPublicID(ctx context.Context, id uuid.UUID) (entity.Subscription, error) {
+	const op = "subscription.repository.GetByPublicID"
+
+	row := statements.GetByPublicID(ctx, r.DB, id)
+	subscriptionModel, err := r.parseSubscriptionRow(row, op)
+	if err != nil {
+		return entity.Subscription{}, err
+	}
+
+	return mapper.SubscriptionDBModelToEntity(subscriptionModel), nil
+}
+
 func (r *Subscription) GetByUserIDAndServiceName(
 	ctx context.Context,
 	userID uuid.UUID,
